@@ -1,5 +1,6 @@
 import os
 import argparse # use later
+import random
 SHOEBOX_PATH = "./Shoebox/"
 SHOEBOX_FILES = ("inbox","level_1","level_2","level_3","level_4","level_5","level_6","level_7","outbox")
 PROFILE_PATH = "./Profile/"
@@ -24,7 +25,7 @@ def add_note(Q,A):
     """Adds a cue card to the inbox as a question/answer pair"""
     try:
         with open(SHOEBOX_PATH + SHOEBOX_FILES[0],"a") as file:
-            print(f"{Q},{A}", file=file)
+            print(f"{Q}, {A}", file=file)
             print("Cuecard has been added with")
     except FileNotFoundError:
         print("Error, Inbox file not found")
@@ -46,11 +47,15 @@ def delete_note():
     pass
 
 def daily_spaced_rep():
+    notes = {1:[],2:[],3:[],4:[],5:[],6:[],7:[]}
     # TODO : move pattern info into main programt
     # TODO : Simplify daily patern of Leitner Box
     # grab user info
     profile:user = get_user_info()
+    # load notes from files into program:
+    load_notes(notes)
     # move an amount of files from inbox to level 1 based on setting. Randomly?
+
     # Warn user if there is not enough flashcards to use.
     # find which levels to study on based on the day.
     # for each level;
@@ -161,6 +166,15 @@ class user:
         self.pattern = pattern
         self.amount = amount
 
+class note:
+    def __init__(self, question, answer):
+        self.question = question
+        self.answer = answer
+    def __str__(self):
+        return f"q:{self.question} a:{self.answer}"
+    def __repr__(self):
+        return "note()"
+
 def get_user_info()->user:
     with open(PROFILE_PATH+"User", "r") as file:
         profile = {}
@@ -168,7 +182,16 @@ def get_user_info()->user:
             a,b = line.strip().split(": ")
             profile[a] = b
     return user(*profile.values())
-def move_note_up():pass
+
+def load_notes(notes):
+    for file in SHOEBOX_FILES[1:-1]:
+        with open(SHOEBOX_PATH + file,'r') as level:
+            for i in level.readlines():
+                q,a = i.strip().split(', ')
+                notes[int(file[-1])].append(note(q, a))
+    print(notes)
+
+def move_note(note, location):pass
 
 if __name__ == "__main__":
     main()
