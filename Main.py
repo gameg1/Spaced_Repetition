@@ -4,6 +4,8 @@ import random
 SHOEBOX_PATH = "./Shoebox/"
 SHOEBOX_FILES = ("inbox","level_1","level_2","level_3","level_4","level_5","level_6","level_7","outbox")
 PROFILE_PATH = "./Profile/"
+Pattern = ((2, 1), (3, 1), (2, 1), (4, 1), (2, 1), (3, 1), (2, 1), 1, (2, 1), (3, 1), (2, 1), (5, 1), (4, 2, 1), (3, 1), (2, 1), 1, (2, 1), (3, 1), (2, 1), (4, 1), (2, 1), (3, 1), (2, 1), (6, 1), (2, 1), (3, 1), (2, 1), (5, 1), (4, 2, 1), (3, 1), (2, 1), 1, (2, 1), (3, 1), (2, 1), (4, 1), (2, 1), (3, 1), (2, 1), 1, (2, 1), (3, 1), (2, 1), (5, 1), (4, 2, 1), (3, 1), (2, 1), 1, (2, 1), (3, 1), (2, 1), (4, 1), (2, 1), (3, 1), (2, 1), (7, 1), (2, 1), (3, 1), (6, 1), (5, 1), (4, 2, 1), (3, 1), (2, 1), 1)
+
 
 def main():
     validate_shoebox()
@@ -55,11 +57,24 @@ def daily_spaced_rep():
     # load notes from files into program:
     load_notes(notes)
     # move an amount of files from inbox to level 1 based on setting. Randomly?
-
+    # TODO: Remove notes from inbox
+    with open(SHOEBOX_PATH + "inbox", "r") as file:
+        inbox = file.readlines()
+        random.shuffle(inbox)
     # Warn user if there is not enough flashcards to use.
+        if len(inbox) < profile.amount:
+            print("Error: Not enough notes in inbox.")
+            exit(2)
+        for i in range(profile.amount): 
+            t_note = note(*inbox[i].strip().split(', '))
+            notes[1].append(t_note)
     # find which levels to study on based on the day.
+    levels = Pattern[(profile.day - 1) % len(Pattern)]
     # for each level;
+    for level in levels:
+        while len(notes[level]) > 0:
     # pick a question at random.
+            random.shuffle(notes)
     # show the question to the user
     # wait untill the user wants to see the answer
     # show the answer
@@ -160,11 +175,10 @@ def validate_profile():
             exit(1)
 
 class user:
-    def __init__(self, name, day, pattern, amount):
+    def __init__(self, name, day, amount):
         self.name = name
-        self.day = day
-        self.pattern = pattern
-        self.amount = amount
+        self.day:int = int(day)
+        self.amount:int = int(amount)
 
 class note:
     def __init__(self, question, answer):
