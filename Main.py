@@ -72,6 +72,7 @@ def daily_spaced_rep():
     levels = Pattern[(profile.day - 1) % len(Pattern)]
     # for each level;
     for level in levels:
+        print(f"Level: {level}")
         while len(notes[level]) > 0:
         # pick a question at random.
             random.shuffle(notes[level])
@@ -80,7 +81,7 @@ def daily_spaced_rep():
             # wait untill the user wants to see the answer
             input("press any key to show the answer.")
             # show the answer
-            print(notes[level[0].answer])
+            print(notes[level][0].answer)
             # ask if they got this correct
             user_input = input("Did you get this correct? y/N")
             # if they did, move to the next level
@@ -90,27 +91,28 @@ def daily_spaced_rep():
                 else:
                     with open(SHOEBOX_PATH+"outbox",'a') as file:
                         print(notes[7][0].question + ", "+ notes[7][0].answer, file=file)
-                notes[level][0].pop()
+                notes[level].pop(0)
             # if not, move back to level one
             else:
                 if level != 1:
                     notes[1].append(notes[level][0])
-                    notes[level][0].pop()
-        # Write notes back into files:
-        for level in SHOEBOX_FILES[1:-1]:
-            with open(SHOEBOX_PATH+level, "w") as file:
-                for cuecard in notes[int(level[-1])]:
-                    print(cuecard.question + ", "+ cuecard.answer, file=file)
-        # Update user's day count
-        with open(PROFILE_PATH+"User", "r") as file:
-            temp = file.readlines
-            for line in temp:
-                k,v = line.strip().split(": ")
-                if k == "day":
-                    v = int(v) + 1
-        with open(PROFILE_PATH+"User", "w") as file:
-            for line in temp:
-                print(line,file= file)
+                    notes[level].pop(0)
+    # Write notes back into files:
+    for level in SHOEBOX_FILES[1:-1]:
+        with open(SHOEBOX_PATH+level, "w") as file:
+            for cuecard in notes[int(level[-1])]:
+                print(cuecard.question + ", "+ cuecard.answer, file=file)
+    # Update user's day count
+    with open(PROFILE_PATH+"User", "r") as file:
+        temp = file.readlines()
+        for index, line in enumerate(temp):
+            k,v = line.strip().split(": ")
+            if k == "day":
+                v = int(v) + 1
+                temp[index] = k + ": "+ str(v)
+    with open(PROFILE_PATH+"User", "w") as file:
+        for line in temp:
+            print(line,end="", file= file)
 
 def validate_shoebox():
     """Validates files for the shoebox if they don't exist"""
@@ -130,73 +132,6 @@ def validate_profile():
                 print("Name: anon",file= file)
                 # day : Default - 1
                 print("Day: 1", file= file)
-                # pattern:
-                pattern = ((2,1),#1
-                           (3,1),
-                           (2,1),
-                           (4,1),
-                           (2,1),
-                           (3,1),
-                           (2,1),
-                           (1), #8
-                           (2,1),
-                           (3,1),
-                           (2,1),
-                           (5,1),
-                           (4,2,1),
-                           (3,1),
-                           (2,1),
-                           (1), #16
-                           (2,1),
-                           (3,1),
-                           (2,1),
-                           (4,1),
-                           (2,1),
-                           (3,1),
-                           (2,1),
-                           (6,1),
-                           (2,1),
-                           (3,1),
-                           (2,1),
-                           (5,1),
-                           (4,2,1),
-                           (3,1),
-                           (2,1),
-                           (1), #32
-                           (2,1),
-                           (3,1),
-                           (2,1),
-                           (4,1),
-                           (2,1),
-                           (3,1),
-                           (2,1),
-                           (1), #40
-                           (2,1),
-                           (3,1),
-                           (2,1),
-                           (5,1),
-                           (4,2,1),
-                           (3,1),
-                           (2,1),
-                           (1), #48
-                           (2,1),
-                           (3,1),
-                           (2,1),
-                           (4,1),
-                           (2,1),
-                           (3,1),
-                           (2,1),
-                           (7,1),#56
-                           (2,1),
-                           (3,1),
-                           (6,1),
-                           (5,1),
-                           (4,2,1),
-                           (3,1),
-                           (2,1),
-                           (1), #64
-                           )
-                print("Pattern: "+ str(pattern), file=file)
                 # amount: Default - 5
                 print("Amount: 5",file=file)
         except FileNotFoundError:
@@ -221,9 +156,13 @@ class note:
 def get_user_info()->user:
     with open(PROFILE_PATH+"User", "r") as file:
         profile = {}
-        for line in file.readlines():
-            a,b = line.strip().split(": ")
-            profile[a] = b
+        try:
+            for line in file.readlines():
+                a,b = line.strip().split(": ")
+                profile[a] = b
+        except ValueError:
+            print(line)
+            exit(3)
     return user(*profile.values())
 
 def load_notes(notes):
@@ -232,7 +171,6 @@ def load_notes(notes):
             for i in level.readlines():
                 q,a = i.strip().split(', ')
                 notes[int(file[-1])].append(note(q, a))
-    print(notes)
 
 def move_note(note, location):pass
 
