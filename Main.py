@@ -56,6 +56,7 @@ def daily_spaced_rep():
     profile:user = get_user_info()
     # load notes from files into program:
     load_notes(notes)
+    print(notes)
     # move an amount of files from inbox to level 1 based on setting. Randomly?
     # TODO: Remove notes from inboxF
     with open(SHOEBOX_PATH + "inbox", "r") as file:
@@ -83,7 +84,7 @@ def daily_spaced_rep():
             # show the answer
             print(notes[level][0].answer)
             # ask if they got this correct
-            user_input = input("Did you get this correct? y/N")
+            user_input = input("Did you get this correct? y/N: /n")
             # if they did, move to the next level
             if user_input.lower() in ("y","yes","yep"):
                 if level != 7:
@@ -107,12 +108,14 @@ def daily_spaced_rep():
         temp = file.readlines()
         for index, line in enumerate(temp):
             k,v = line.strip().split(": ")
-            if k == "day":
+            if k.lower() == "day":
                 v = int(v) + 1
-                temp[index] = k + ": "+ str(v)
+                temp[index] = k + ": "+ str(v) +"/n"
+                print(temp[index])
     with open(PROFILE_PATH+"User", "w") as file:
         for line in temp:
             print(line,end="", file= file)
+    print("Thank you for completing your daily.")
 
 def validate_shoebox():
     """Validates files for the shoebox if they don't exist"""
@@ -125,15 +128,15 @@ def validate_profile():
     """ Validates files for the user's profile if they dont exist"""
     dir_list = os.listdir(PROFILE_PATH)
     # if profile is empty
-    if not dir_list:
+    if len(dir_list) != 1:
         try:
             with open(PROFILE_PATH+"User","w") as file:
                 # name: Default - anon
-                print("Name: anon",file= file)
+                print("Name: anon",end="",file= file)
                 # day : Default - 1
-                print("Day: 1", file= file)
+                print("Day: 1",end="", file= file)
                 # amount: Default - 5
-                print("Amount: 5",file=file)
+                print("Amount: 5",end="",file=file)
         except FileNotFoundError:
             print("Error, file not found")
             exit(1)
