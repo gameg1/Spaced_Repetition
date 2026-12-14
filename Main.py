@@ -1,6 +1,7 @@
 import os
 import argparse # use later
 import random
+import sqlite3
 SHOEBOX_PATH = "./Shoebox/"
 SHOEBOX_FILES = ("inbox","level_1","level_2","level_3","level_4","level_5","level_6","level_7","outbox")
 PROFILE_PATH = "./Profile/"
@@ -8,6 +9,7 @@ Pattern = ((2, 1), (3, 1), (2, 1), (4, 1), (2, 1), (3, 1), (2, 1), 1, (2, 1), (3
 
 
 def main():
+    setup_database()
     validate_shoebox()
     validate_profile()
     parser = argparse.ArgumentParser()
@@ -116,6 +118,34 @@ def daily_spaced_rep():
         for line in temp:
             print(line,end="", file= file)
     print("Thank you for completing your daily.")
+
+def setup_database():
+    # Creates/connects to database file. use :memory: to create an in memory database.
+    conn = sqlite3.connect('Shoebox.db')
+    cur =conn.cursor()
+
+    cur.execute("""CREATE TABLE IF NOT EXISTS profiles (
+                    ID INTEGER PRIMARY KEY,
+                    user_name TEXT
+                    )""")
+    conn.commit()
+    cur.execute("""CREATE TABLE IF NOT EXISTS notes (
+                    ID INTEGER PRIMARY KEY,
+                    question TEXT,
+                    answer TEXT,
+                    zone INT
+                    )""")
+    conn.commit()
+    cur.execute("""CREATE TABLE IF NOT EXISTS has_notes (
+                    profile_id int,
+                    note_id int,
+                    PRIMARY KEY (profile_id, note_id),
+                    FOREIGN KEY (profile_id) REFERENCES profiles(ID),
+                    FOREIGN KEY (note_id) REFERENCES notes(ID)
+                    )""")
+    conn.commit()
+    conn.close()
+
 
 def validate_shoebox():
     """Validates files for the shoebox if they don't exist"""
