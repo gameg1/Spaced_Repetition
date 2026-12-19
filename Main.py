@@ -62,6 +62,7 @@ def look_notes():
     conn = sqlite3.connect("Shoebox.db")
     cur = conn.cursor()
     for i in range(0,9):
+        # TODO: Use Load_Note Here
         cur.execute(f"SELECT * FROM notes WHERE zone = {i}")
         notes = cur.fetchall()
         zone = f"Zone {i}"
@@ -80,11 +81,14 @@ def daily_spaced_rep():
     # TODO : Simplify daily patern of Leitner Box
     # grab user info
     profile:user = get_user_info()
-    # load notes from files into program:
-    load_notes(notes)
-    print(notes)
+    # load notes from database into program:
+    for zone in notes.keys():
+        notes[i] = load_notes(profile, zone)
+
+
+
     # move an amount of files from inbox to level 1 based on setting. Randomly?
-    # TODO: Remove notes from inboxF
+    # TODO: Remove notes from inbox
     with open(SHOEBOX_PATH + "inbox", "r") as file:
         inbox = file.readlines()
         random.shuffle(inbox)
@@ -95,6 +99,17 @@ def daily_spaced_rep():
         for i in range(profile.amount): 
             t_note = note(*inbox[i].strip().split(', '))
             notes[1].append(t_note)
+
+    zone_0_notes = load_notes(profile, 0)
+    if len(zone_0_notes) < profile.amount:
+        print("Error: Not enough notes in zone 0, add more notes or change user settings.")
+        exit(2)
+    else:
+        random.shuffle(zone_0_notes)
+        sub_list = zone_0_notes[:profile.amount]
+        for note in sub_list:
+            move_note(note, 1)
+    
     # find which levels to study on based on the day.
     levels = Pattern[(profile.day - 1) % len(Pattern)]
     # for each level;
@@ -186,13 +201,15 @@ def validate_profile():
     conn.close()
 
 class user:
-    def __init__(self, name, day, amount):
+    def __init__(self, id, name, day, amount):
+        self.id = id
         self.name = name
         self.day:int = int(day)
         self.amount:int = int(amount)
 
 class note:
-    def __init__(self, question, answer):
+    def __init__(self,id, question, answer):
+        self.id = id
         self.question = question
         self.answer = answer
     def __str__(self):
@@ -205,16 +222,20 @@ def get_user_info()->user:
     cur = conn.cursor()
     cur.execute("SELECT * FROM profiles")
 
-    return user(*cur.fetchone()[1:])
+    return user(*cur.fetchone()[0])
 
-def load_notes(notes):
-    for file in SHOEBOX_FILES[1:-1]:
-        with open(SHOEBOX_PATH + file,'r') as level:
-            for i in level.readlines():
-                q,a = i.strip().split(', ')
-                notes[int(file[-1])].append(note(q, a))
-
-def move_note(note, location):pass
+def load_notes(user_info:user, zone:int)-> list[note]:
+    """Load notes from a zone"""
+    conn = sqlite3.connect("Shoebox.db")
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM notes WHERE notes.zone = ? and notes.id IN (SELECT note_id FROM has_notes WHERE profile_id =?)", (zone, user_info.id))
+    conn.commit()
+    return [note(*x) for x in cur.fetchall()]
+     
+def move_note(note:note, zone:int):
+    conn = sqlite3.connect("Shoebox.db")
+    cur = conn.cursor()
+    cur.execute("UPDATE notes SET ZONE = ? WHERE notes.id = ? ",(zone,note.id))
 
 if __name__ == "__main__":
     main()
