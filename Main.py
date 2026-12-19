@@ -10,8 +10,8 @@ Pattern = ((2, 1), (3, 1), (2, 1), (4, 1), (2, 1), (3, 1), (2, 1), 1, (2, 1), (3
 
 def main():
     setup_database()
-    validate_shoebox()
-    validate_profile()
+#    validate_shoebox()
+    validate_profile()# TODO: Return current user's ID
     parser = argparse.ArgumentParser()
     parser.add_argument("-a","--add", nargs = 2, dest="cue_card",metavar=("question","answer"), help = "Adds a Cue card to your inbox")
     parser.add_argument("-l","--look", action= "store_true")
@@ -27,32 +27,56 @@ def main():
 
 def add_note(Q,A):
     """Adds a cue card to the inbox as a question/answer pair"""
-    try:
-        with open(SHOEBOX_PATH + SHOEBOX_FILES[0],"a") as file:
-            print(f"{Q}, {A}", file=file)
-            print("Cuecard has been added with")
-    except FileNotFoundError:
-        print("Error, Inbox file not found")
-        exit(1)
+    # try:
+    #     with open(SHOEBOX_PATH + SHOEBOX_FILES[0],"a") as file:
+    #         print(f"{Q}, {A}", file=file)
+    #         print("Cuecard has been added with")
+    # except FileNotFoundError:
+    #     print("Error, Inbox file not found")
+    #     exit(1)
+
+    conn = sqlite3.connect("Shoebox.db")
+    cur = conn.cursor()
+
+    cur.execute("SELECT ID from profiles")
+    user_id = cur.fetchone()[0]
+    # Inset QA card into notecard table
+    cur.execute("INSERT INTO notes (question, answer, zone) VALUES (?, ?, ?)", (Q, A, 0))
+    cur.execute(f"SELECT LAST_INSERT_ROWID()")
+    note_id = cur.fetchone()[0]
+    conn.commit()
+    # Insert a relationship between user and profile.
+    cur.execute(f"INSERT INTO has_notes VALUES ({user_id},{note_id})")
+    conn.commit()
+
+    conn.close()
+
+
 
 
 def look_notes():
     """Prints out a list of all questions and answers for each area"""
     #TODO, Parse these files as csv files properly.
     #TODO, Paree questions with LeTeX.
-    for file in SHOEBOX_FILES:
-        print(file)
-        with open(SHOEBOX_PATH + file, "r") as notes:
-            for note in notes.readlines():
-                question,answer = note.strip().split(",")
-                print(f"   Question:{question}| Answer:{answer}")
 
-def delete_note():
-    pass
+    conn = sqlite3.connect("Shoebox.db")
+    cur = conn.cursor()
+    for i in range(0,9):
+        cur.execute(f"SELECT * FROM notes WHERE zone = {i}")
+        notes = cur.fetchall()
+        zone = f"Zone {i}"
+        print(f"{zone:_^16s}")
+        for note in notes:
+            print(f"Q: {note[1]}|A: {note[2]}")
 
+    conn.commit()
+    conn.close()
+
+
+
+# TODO: Simplefy/breakup this function into smaller functions, then intergrate the database.
 def daily_spaced_rep():
     notes = {1:[],2:[],3:[],4:[],5:[],6:[],7:[]}
-    # TODO : move pattern info into main programt
     # TODO : Simplify daily patern of Leitner Box
     # grab user info
     profile:user = get_user_info()
@@ -120,13 +144,15 @@ def daily_spaced_rep():
     print("Thank you for completing your daily.")
 
 def setup_database():
-    # Creates/connects to database file. use :memory: to create an in memory database.
+    """ Creates/connects to database file""" # use :memory: to create an in memory database.
     conn = sqlite3.connect('Shoebox.db')
     cur =conn.cursor()
 
     cur.execute("""CREATE TABLE IF NOT EXISTS profiles (
                     ID INTEGER PRIMARY KEY,
-                    user_name TEXT
+                    user_name TEXT,
+                    day INTEGER,
+                    amount INTEGER
                     )""")
     conn.commit()
     cur.execute("""CREATE TABLE IF NOT EXISTS notes (
@@ -146,30 +172,18 @@ def setup_database():
     conn.commit()
     conn.close()
 
-
-def validate_shoebox():
-    """Validates files for the shoebox if they don't exist"""
-    dir_list = os.listdir(SHOEBOX_PATH)
-    for file in SHOEBOX_FILES:
-        if (file not in dir_list) and SHOEBOX_PATH != "./":
-            with open(SHOEBOX_PATH + file,"w") as _:pass
-
 def validate_profile():
     """ Validates files for the user's profile if they dont exist"""
-    dir_list = os.listdir(PROFILE_PATH)
-    # if profile is empty
-    if len(dir_list) != 1:
-        try:
-            with open(PROFILE_PATH+"User","w") as file:
-                # name: Default - anon
-                print("Name: anon",end="",file= file)
-                # day : Default - 1
-                print("Day: 1",end="", file= file)
-                # amount: Default - 5
-                print("Amount: 5",end="",file=file)
-        except FileNotFoundError:
-            print("Error, file not found")
-            exit(1)
+
+    conn = sqlite3.connect('Shoebox.db')
+    cur = conn.cursor()
+    cur.execute("Select Count(*) From profiles")
+    count = cur.fetchone()[0]
+    print(count)
+    if count == 0:
+        cur.execute("INSERT INTO profiles (user_name, day, amount) VALUES('test_name', 0, 5)")
+        conn.commit()
+    conn.close()
 
 class user:
     def __init__(self, name, day, amount):
@@ -187,16 +201,11 @@ class note:
         return "note()"
 
 def get_user_info()->user:
-    with open(PROFILE_PATH+"User", "r") as file:
-        profile = {}
-        try:
-            for line in file.readlines():
-                a,b = line.strip().split(": ")
-                profile[a] = b
-        except ValueError:
-            print(line)
-            exit(3)
-    return user(*profile.values())
+    conn = sqlite3.connect("Shoebox.db")
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM profiles")
+
+    return user(*cur.fetchone()[1:])
 
 def load_notes(notes):
     for file in SHOEBOX_FILES[1:-1]:
