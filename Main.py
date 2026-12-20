@@ -1,7 +1,9 @@
 import os
-import argparse # use later
+import argparse 
 import random
 import sqlite3
+from tkinter import *
+from tkinter import ttk
 SHOEBOX_PATH = "./Shoebox/"
 SHOEBOX_FILES = ("inbox","level_1","level_2","level_3","level_4","level_5","level_6","level_7","outbox")
 PROFILE_PATH = "./Profile/"
@@ -11,19 +13,49 @@ Pattern = ((2, 1), (3, 1), (2, 1), (4, 1), (2, 1), (3, 1), (2, 1), 1, (2, 1), (3
 def main():
     setup_database()
 #    validate_shoebox()
-    validate_profile()# TODO: Return current user's ID
-    parser = argparse.ArgumentParser()
-    parser.add_argument("-a","--add", nargs = 2, dest="cue_card",metavar=("question","answer"), help = "Adds a Cue card to your inbox")
-    parser.add_argument("-l","--look", action= "store_true")
-    parser.add_argument("-d","--daily",action="store_true")
-    args = parser.parse_args()
-    if args.cue_card:
-        add_note(Q=args.cue_card[0], A=args.cue_card[1])
-    if args.look:
-        look_notes()
-    if args.daily:
-        daily_spaced_rep()
+    user = validate_profile()# TODO: Return current user's ID
+    # parser = argparse.ArgumentParser()
+    # parser.add_argument("-a","--add", nargs = 2, dest="cue_card",metavar=("question","answer"), help = "Adds a Cue card to your inbox")
+    # parser.add_argument("-l","--look", action= "store_true")
+    # parser.add_argument("-d","--daily",action="store_true")
+    # args = parser.parse_args()
+    # if args.cue_card:
+    #     add_note(Q=args.cue_card[0], A=args.cue_card[1])
+    # if args.look:
+    #     look_notes()
+    # if args.daily:
+    #     daily_spaced_rep()
 
+
+    # using Tkinter to create an gui application
+    root = Tk()
+
+    # Title of app
+    root.title("Shoebox Spaced repitition")
+
+    root.columnconfigure(0, weight = 1,minsize=120)
+    root.rowconfigure(0,weight = 1,minsize= 240)
+    mainframe = Frame(root)
+    mainframe.grid(column=0,row=0,sticky="nsew")
+    mainframe.columnconfigure(0, weight = 1)
+    mainframe.rowconfigure([0,1,2,3,4],weight= 1)
+    lbl = ttk.Label(mainframe, text = user.name,anchor= "center")
+    lbl.grid(column=0,row=0,sticky="nsew")
+    btn1 = ttk.Button(mainframe, text = "Daily", command=on_click)
+    btn1.grid(column=0,row=1,sticky="nsew")
+    btn2 = ttk.Button(mainframe, text = "Notes")
+    btn2.grid(column=0, row = 2,sticky="nsew")
+    btn3 = ttk.Button(mainframe, text = "Settings")
+    btn3.grid(column=0, row = 3,sticky="nsew")
+    btn4 = ttk.Button(mainframe, text = "Quit")
+    btn4.grid(column=0, row = 4,sticky="nsew",padx=10, pady=10)
+
+    
+    # Opens window of app.
+    root.mainloop()
+
+def on_click():
+    print()
 
 def add_note(Q,A):
     """Adds a cue card to the inbox as a question/answer pair"""
@@ -177,7 +209,11 @@ def validate_profile():
     if count == 0:
         cur.execute("INSERT INTO profiles (user_name, day, amount) VALUES('test_name', 0, 5)")
         conn.commit()
+    
+    cur.execute("Select * FROM profiles")
+    user_info = cur.fetchone()
     conn.close()
+    return user(*user_info)
 
 class user:
     def __init__(self, id, name, day, amount):
